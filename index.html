@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>韓国語 → 日本語 同時通訳</title>
+
+<style>
+body {
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  margin: 0;
+  padding: 24px;
+  background: #f5f5f5;
+  color: #222;
+}
+
+h1 {
+  font-size: 25px;
+}
+
+button {
+  font-size: 18px;
+  padding: 14px 20px;
+  margin: 6px 0;
+  border: none;
+  border-radius: 12px;
+  background: #222;
+  color: white;
+}
+
+#status {
+  margin: 15px 0;
+  color: #666;
+}
+
+.box {
+  background: white;
+  padding: 18px;
+  margin-top: 15px;
+  border-radius: 15px;
+}
+
+.korean {
+  font-size: 20px;
+}
+
+.japanese {
+  font-size: 24px;
+  font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<h1>韓国語 → 日本語 同時通訳</h1>
+
+<button id="start">音声認識スタート</button>
+<button id="stop">停止</button>
+
+<div id="status">待機中</div>
+
+<div class="box">
+  <div>韓国語</div>
+  <div id="korean" class="korean">---</div>
+</div>
+
+<div class="box">
+  <div>日本語</div>
+  <div id="japanese" class="japanese">---</div>
+</div>
+
+<script>
+const SpeechRecognition =
+  window.SpeechRecognition ||
+  window.webkitSpeechRecognition;
+
+const status = document.getElementById("status");
+const korean = document.getElementById("korean");
+const japanese = document.getElementById("japanese");
+
+let recognition;
+
+if (!SpeechRecognition) {
+  status.textContent =
+    "このブラウザでは音声認識に対応していません。";
+} else {
+
+  recognition = new SpeechRecognition();
+
+  recognition.lang = "ko-KR";
+  recognition.continuous = true;
+  recognition.interimResults = true;
+
+  recognition.onstart = function() {
+    status.textContent = "韓国語を聞いています…";
+  };
+
+  recognition.onresult = async function(event) {
+
+    let text = "";
+
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      text += event.results[i][0].transcript;
+    }
+
+    korean.textContent = text;
+
+    if (event.results[event.results.length - 1].isFinal) {
+      translate(text);
+    }
+  };
+
+  recognition.onerror = function(event) {
+    status.textContent = "エラー: " + event.error;
+  };
+
+  recognition.onend = function() {
+    status.textContent = "停止しました";
+  };
+}
+
+document.getElementById("start").onclick = function() {
+
+  if (recognition) {
+    recognition.start();
+  }
+
+};
+
+document.getElementById("stop").onclick = function() {
+
+  if (recognition) {
+    recognition.stop();
+  }
+
+};
+
+async function translate(text) {
+
+  japanese.textContent = "翻訳中…";
+
+  try {
+
+    const url =
+      "https://api.mymemory.translated.net/get?q=" +
+      encodeURIComponent(text) +
+      "&langpair=ko|ja";
+
+    const response = await fetch(url);
+
+    const data = await response.json();
+
+    japanese.textContent =
+      data.responseData.translatedText;
+
+  } catch (error) {
+
+    japanese.textContent =
+      "翻訳エラー";
+
+  }
+}
+</script>
+
+</body>
+</html>
